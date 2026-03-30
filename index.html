@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>AI Resume Analyzer PRO</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.10.377/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/2.1.5/tesseract.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<style>
+body {
+    margin:0;
+    font-family:'Segoe UI';
+    background:linear-gradient(135deg,#667eea,#764ba2);
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    height:100vh;
+    color:white;
+}
+
+.container {
+    width:420px;
+    padding:25px;
+    border-radius:20px;
+    background:rgba(255,255,255,0.1);
+    backdrop-filter:blur(15px);
+    box-shadow:0 0 25px rgba(0,0,0,0.3);
+    text-align:center;
+}
+
+input, textarea {
+    width:90%;
+    padding:12px;
+    margin:10px;
+    border-radius:10px;
+    border:none;
+}
+
+textarea {
+    height:150px;
+}
+
+button {
+    width:95%;
+    padding:12px;
+    margin:5px;
+    border-radius:10px;
+    border:none;
+    background:#00f2fe;
+    font-weight:bold;
+    cursor:pointer;
+}
+
+button:hover { background:#4facfe; }
+
+.link { cursor:pointer; }
+
+#registerPage,#dashboard,#analyzePage { display:none; }
+</style>
+</head>
+
+<body>
+
+<!-- LOGIN -->
+<div id="loginPage" class="container">
+<h2>Login</h2>
+<input id="loginUser" placeholder="Username">
+<input id="loginPass" type="password" placeholder="Password">
+<button onclick="login()">Login</button>
+<div class="link" onclick="showRegister()">Create Account</div>
+</div>
+
+<!-- REGISTER -->
+<div id="registerPage" class="container">
+<h2>Register</h2>
+<input id="regUser" placeholder="Username">
+<input id="regPass" type="password">
+<button onclick="register()">Register</button>
+<div class="link" onclick="showLogin()">Back</div>
+</div>
+
+<!-- DASHBOARD -->
+<div id="dashboard" class="container">
+<h2 id="welcome"></h2>
+<button onclick="openAnalyze()">Analyze Resume</button>
+<button onclick="logout()">Logout</button>
+</div>
+
+<!-- ANALYZE -->
+<div id="analyzePage" class="container">
+<h2>Resume Analyzer</h2>
+
+<input type="file" id="resumeFile" onchange="readFile()">
+<textarea id="resumeText" placeholder="Paste or upload resume"></textarea>
+
+<button onclick="analyze()">Analyze</button>
+<button onclick="downloadPDF()">Download Report</button>
+
+<div id="result"></div>
+<canvas id="chart"></canvas>
+
+<button onclick="backDashboard()">Back</button>
+</div>
+
+<script>
+
+/* AUTH */
+function showRegister(){loginPage.style.display="none";registerPage.style.display="block";}
+function showLogin(){registerPage.style.display="none";loginPage.style.display="block";}
+function register(){
+localStorage.setItem("user",JSON.stringify({u:regUser.value,p:regPass.value}));
+alert("Registered"); showLogin();
+}
+function login(){
+let d=JSON.parse(localStorage.getItem("user"));
+if(d && d.u===loginUser.value && d.p===loginPass.value){
+loginPage.style.display="none";
+dashboard.style.display="block";
+welcome.innerText="Welcome "+d.u;
+}else alert("Invalid Login");
+}
+function logout(){dashboard.style.display="none";loginPage.style.display="block";}
+function openAnalyze(){dashboard.style.display="none";analyzePage.style.display="block";}
+function backDashboard(){analyzePage.style.display="none";dashboard.style.display="block";}
+
+/* FILE READ */
+function readFile(){
+let file=resumeFile.files[0];
+if(!file) return;
+
+/* TEXT */
+if(file.type==="text/plain"){
+let r=new FileReader();
+r.onload=e=>resumeText.value=e.target.result;
+r.readAsText(file);
+}
+
+/* PDF */
+else if(file.type==="application/pdf"){
+let r=new FileReader();
+r.onload=function(){
+let arr=new Uint8Array(this.result);
+pdfjsLib.getDocument(arr).promise.then(pdf=>{
+pdf.getPage(1).then(p=>{
+p.getTextContent().then(t=>{
+resumeText.value=t.items.map(s=>s.str).join(" ");
+});
+});
+});
+};
+r.readAsArrayBuffer(file);
+}
+
+/* IMAGE OCR */
+else if(file.type.startsWith("image/")){
+Tesseract.recognize(file,'eng').then(res=>{
+resumeText.value=res.data.text;
+});
+}
+}
+
+/* ANALYZE */
+function analyze(){
+let text=resumeText.value.toLowerCase();
+let skills=["java","python","html","css","sql"];
+let found=skills.filter(s=>text.includes(s));
+let missing=skills.filter(s=>!found.includes(s));
+let score=(found.length/skills.length)*100;
+
+let suggestion="";
+if(score<40) suggestion="Improve your skills significantly";
+else if(score<70) suggestion="Good but add more skills";
+else suggestion="Excellent Resume";
+
+let color = score < 40 ? "red" : score < 70 ? "orange" : "lightgreen";
+
+/* RESULT UI */
+result.innerHTML = `
+<div style="background: rgba(0,0,0,0.4); padding:15px; border-radius:15px; margin-top:15px;">
+<h2>📊 Score</h2>
+<div style="font-size:30px; color:${color};">${score}%</div>
+
+<h3>✅ Skills</h3>
+<p style="color:lightgreen;">${found.join(", ") || "None"}</p>
+
+<h3>❌ Missing</h3>
+<p style="color:#ff6b6b;">${missing.join(", ") || "None"}</p>
+
+<h3>🤖 Suggestion</h3>
+<p style="color:#ffd166;">${suggestion}</p>
+</div>
+`;
+
+/* FIX CHART */
+if(window.myChart){
+    window.myChart.destroy();
+}
+
+window.myChart = new Chart(chart,{
+type:'doughnut',
+data:{
+labels:["Found","Missing"],
+datasets:[{
+data:[found.length,missing.length],
+backgroundColor:["#22c55e","#ef4444"]
+}]
+}
+});
+}
+
+/* DOWNLOAD */
+function downloadPDF(){
+const {jsPDF}=window.jspdf;
+let doc=new jsPDF();
+doc.text("Resume Report",20,20);
+doc.text(result.innerText,20,40);
+doc.save("Resume_Report.pdf");
+}
+
+</script>
+
+</body>
+</html>

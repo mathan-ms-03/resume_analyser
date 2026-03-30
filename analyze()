@@ -1,0 +1,67 @@
+function analyze(){
+let text=resumeText.value.toLowerCase();
+
+/* REMOVE SPECIAL CHARACTERS */
+text = text.replace(/[^a-z0-9 ]/g, "");
+
+/* SMART MATCH FUNCTION */
+function matchSkill(text, skill){
+    return text.includes(skill) ||
+           text.includes(skill.replace("o","0")) ||
+           text.includes(skill.replace("i","1")) ||
+           text.includes(skill.replace("a","@"));
+}
+
+let skills=["java","python","html","css","sql"];
+let found=[];
+
+skills.forEach(skill=>{
+    if(matchSkill(text, skill)){
+        found.push(skill);
+    }
+});
+
+let missing=skills.filter(s=>!found.includes(s));
+let score=(found.length/skills.length)*100;
+
+/* AI suggestion */
+let suggestion="";
+if(score<40) suggestion="Improve your skills significantly";
+else if(score<70) suggestion="Good but add more skills";
+else suggestion="Excellent Resume";
+
+let color = score < 40 ? "red" : score < 70 ? "orange" : "lightgreen";
+
+/* RESULT UI */
+result.innerHTML = `
+<div style="background: rgba(0,0,0,0.4); padding:15px; border-radius:15px;">
+<h2>📊 Score</h2>
+<div style="font-size:30px; color:${color};">${score}%</div>
+
+<h3>✅ Skills</h3>
+<p style="color:lightgreen;">${found.join(", ") || "None"}</p>
+
+<h3>❌ Missing</h3>
+<p style="color:#ff6b6b;">${missing.join(", ") || "None"}</p>
+
+<h3>🤖 Suggestion</h3>
+<p style="color:#ffd166;">${suggestion}</p>
+</div>
+`;
+
+/* FIX CHART */
+if(window.myChart){
+    window.myChart.destroy();
+}
+
+window.myChart = new Chart(chart,{
+type:'doughnut',
+data:{
+labels:["Found","Missing"],
+datasets:[{
+data:[found.length,missing.length],
+backgroundColor:["#22c55e","#ef4444"]
+}]
+}
+});
+}

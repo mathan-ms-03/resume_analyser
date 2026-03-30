@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>AI Resume Analyzer</title>
+    <style>
+        body {
+            font-family: Arial;
+            background: #0f172a;
+            color: white;
+            text-align: center;
+        }
+
+        .box {
+            margin: 50px auto;
+            padding: 20px;
+            width: 300px;
+            background: #1e293b;
+            border-radius: 10px;
+        }
+
+        input, textarea {
+            width: 90%;
+            padding: 10px;
+            margin: 10px;
+            border-radius: 5px;
+            border: none;
+        }
+
+        button {
+            padding: 10px 20px;
+            background: #38bdf8;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        textarea {
+            height: 120px;
+        }
+
+        #dashboard, #analyzePage {
+            display: none;
+        }
+    </style>
+</head>
+
+<body>
+
+<!-- LOGIN -->
+<div id="loginPage" class="box">
+    <h2>Login</h2>
+    <input type="text" id="loginUser" placeholder="Username">
+    <input type="password" id="loginPass" placeholder="Password">
+    <button onclick="login()">Login</button>
+    <p onclick="showRegister()">Create Account</p>
+</div>
+
+<!-- REGISTER -->
+<div id="registerPage" class="box" style="display:none;">
+    <h2>Register</h2>
+    <input type="text" id="regUser" placeholder="Username">
+    <input type="password" id="regPass" placeholder="Password">
+    <button onclick="register()">Register</button>
+    <p onclick="showLogin()">Back to Login</p>
+</div>
+
+<!-- DASHBOARD -->
+<div id="dashboard" class="box">
+    <h2 id="welcome"></h2>
+    <button onclick="openAnalyze()">Analyze Resume</button>
+    <br><br>
+    <button onclick="logout()">Logout</button>
+</div>
+
+<!-- ANALYZE -->
+<div id="analyzePage" class="box">
+    <h2>Resume Analyzer</h2>
+    <textarea id="resumeText" placeholder="Paste resume here"></textarea>
+    <button onclick="analyze()">Analyze</button>
+    <div id="result"></div>
+    <br>
+    <button onclick="backDashboard()">Back</button>
+</div>
+
+<script>
+function showRegister(){
+    loginPage.style.display = "none";
+    registerPage.style.display = "block";
+}
+
+function showLogin(){
+    registerPage.style.display = "none";
+    loginPage.style.display = "block";
+}
+
+function register(){
+    let user = document.getElementById("regUser").value;
+    let pass = document.getElementById("regPass").value;
+
+    localStorage.setItem("user", JSON.stringify({user, pass}));
+    alert("Registered Successfully!");
+    showLogin();
+}
+
+function login(){
+    let user = document.getElementById("loginUser").value;
+    let pass = document.getElementById("loginPass").value;
+
+    let data = JSON.parse(localStorage.getItem("user"));
+
+    if(data && user === data.user && pass === data.pass){
+        loginPage.style.display = "none";
+        dashboard.style.display = "block";
+        document.getElementById("welcome").innerText = "Welcome " + user;
+    } else {
+        alert("Invalid Login");
+    }
+}
+
+function logout(){
+    dashboard.style.display = "none";
+    loginPage.style.display = "block";
+}
+
+function openAnalyze(){
+    dashboard.style.display = "none";
+    analyzePage.style.display = "block";
+}
+
+function backDashboard(){
+    analyzePage.style.display = "none";
+    dashboard.style.display = "block";
+}
+
+function analyze(){
+    let text = document.getElementById("resumeText").value.toLowerCase();
+
+    let skills = ["java","python","html","css","sql"];
+    let found = [];
+
+    skills.forEach(skill=>{
+        if(text.includes(skill)){
+            found.push(skill);
+        }
+    });
+
+    let score = (found.length / skills.length) * 100;
+
+    let missing = skills.filter(s => !found.includes(s));
+
+    document.getElementById("result").innerHTML =
+        "<h3>Score: " + score + "%</h3>" +
+        "<p>Skills Found: " + found.join(", ") + "</p>" +
+        "<p>Missing Skills: " + missing.join(", ") + "</p>";
+}
+</script>
+
+</body>
+</html>
